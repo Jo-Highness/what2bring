@@ -242,4 +242,11 @@ return [
     'install.proxies'    => 'Trusted reverse proxies (optional)',
     'install.proxies_hint' => 'IP addresses or networks (CIDR), comma-separated, e.g. 172.16.0.0/12. X-Forwarded-For/-Proto are honoured only from these. Leave empty if there is no proxy in front.',
     'install.err_proxy'  => 'Invalid proxy entry: {value}',
+    // Unreleased
+    'msg.remove_used' => 'These things already have entries: {things}. Removing them deletes what people entered. To remove them, confirm below and save again — to keep them, choose “Cancel”.',
+    'form.confirm_remove' => 'Yes, remove these things including their entries',
+    'view.things_open' => 'Still open: {n}. The number shows how often a thing is already being brought.',
+    'view.things_all_taken' => 'Someone has signed up for everything.',
+    'view.thing_open' => 'still needed',
+    'view.thing_count' => 'entered {n} time(s)',
 ];

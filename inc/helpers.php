@@ -74,19 +74,25 @@ function take_flashes(): array
     return $f;
 }
 
-function set_old(array $data): void
+/** Keep rejected form input for the next display of exactly this form ($form, e.g. 'poll:5'). */
+function set_old(string $form, array $data): void
 {
-    $_SESSION['old'] = $data;
+    $_SESSION['old'] = ['form' => $form, 'data' => $data];
 }
 
-function old(string $key, $default = '')
+/** Rejected input of $form (null if there is none). Shown once, like flash messages. */
+function take_old(string $form): ?array
 {
-    return $_SESSION['old'][$key] ?? $default;
-}
-
-function clear_old(): void
-{
+    $old = $_SESSION['old'] ?? null;
     unset($_SESSION['old']);
+    return is_array($old) && ($old['form'] ?? null) === $form ? $old['data'] : null;
+}
+
+/** Asset URL that changes with the file, so browsers never combine new pages with old CSS/JS. */
+function asset_url(string $file): string
+{
+    $v = W2B_VERSION . '-' . (int) @filemtime(__DIR__ . '/../public/assets/' . $file);
+    return base_url() . '/assets/' . $file . '?v=' . $v;
 }
 
 /** Long date (localized weekday) from an ISO YYYY-MM-DD string. */

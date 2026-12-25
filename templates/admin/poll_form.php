@@ -1,22 +1,18 @@
 <?php
-/** @var array|null $poll; @var array $items */
+/** @var array|null $poll; @var array $items; @var array|null $old */
 $isEdit = $poll !== null;
 $action = $isEdit ? url('admin.poll_update', ['id' => $poll['id']]) : url('admin.poll_create');
-$vTitle = $isEdit ? $poll['title'] : old('title');
-$vDesc  = $isEdit ? (string) $poll['description'] : old('description');
-$vDate  = $isEdit ? (string) $poll['event_date'] : old('event_date');
-$vVis   = $isEdit ? $poll['visibility'] : (old('visibility') ?: 'who_and_what');
-$vEmailReq = $isEdit ? (int) $poll['email_required'] : (int) old('email_required', '1');
+// Rejected input wins over the stored poll, so nothing has to be typed twice.
+$src = $old ?? $poll ?? [];
+$vTitle = (string) ($src['title'] ?? '');
+$vDesc  = (string) ($src['description'] ?? '');
+$vDate  = (string) ($src['event_date'] ?? '');
+$vVis   = (string) ($src['visibility'] ?? 'who_and_what');
+$vEmailReq = (int) ($src['email_required'] ?? 1);
 $rows = [];
-if ($isEdit) {
-    foreach ($items as $it) {
-        $rows[] = ['id' => $it['id'], 'label' => $it['label']];
-    }
-} else {
-    foreach ((array) old('item_label', []) as $l) {
-        if (trim((string) $l) !== '') {
-            $rows[] = ['id' => '', 'label' => $l];
-        }
+foreach ($old['items'] ?? $items as $it) {
+    if (trim((string) $it['label']) !== '') {
+        $rows[] = ['id' => $it['id'] ?: '', 'label' => $it['label']];
     }
 }
 if (!$rows) {
@@ -88,6 +84,15 @@ $visKeys = ['who_and_what', 'names_only', 'none'];
             <?php endforeach; ?>
         </fieldset>
     </div>
+
+    <?php if (!empty($old['confirm_remove'])): ?>
+        <div class="card">
+            <label class="check">
+                <input type="checkbox" name="confirm_remove" value="1">
+                <span><?= e(t('form.confirm_remove')) ?></span>
+            </label>
+        </div>
+    <?php endif; ?>
 
     <div class="btn-row">
         <button type="submit" class="btn btn--lg"><?= $isEdit ? e(t('form.save_changes')) : e(t('form.create')) ?></button>

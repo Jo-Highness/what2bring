@@ -12,7 +12,7 @@ $base = "http://127.0.0.1:$port";
 $env = [
     'W2B_DATA_DIR'          => $tmp,
     'W2B_CONFIG'            => $tmp . '/config.php',
-    'W2B_SUBMIT_RATE_LIMIT' => '12',
+    'W2B_SUBMIT_RATE_LIMIT' => '13',
     'PATH'                  => (string) getenv('PATH'),
 ];
 $cmd = [PHP_BINARY, '-d', 'display_errors=stderr', '-S', "127.0.0.1:$port", '-t', dirname(__DIR__) . '/public'];
@@ -216,6 +216,42 @@ $r = $mallory->follow($mallory->submit($pollPath, $submitPath, [
 check(str_contains($r['body'], 'too long') && (int) $pdo->query('SELECT COUNT(*) FROM contributions')->fetchColumn() === 1, 'over-long name rejected');
 check(str_contains($r['body'], 'maxlength="100"'), 'name field has maxlength');
 
+// Rejected submissions keep everything the person entered (choices and details too).
+$carl = new Client($base);
+$r = $carl->follow($carl->submit($pollPath, $submitPath, [
+    'name' => 'Carl', 'email' => 'anna@example.org', 'items' => [$items[0] => '1'], 'detail' => [$items[0] => 'cheese <cake>'],
+]));
+check(str_contains($r['body'], 'value="Carl"') && str_contains($r['body'], 'cheese &lt;cake&gt;')
+    && preg_match('/name="items\[' . $items[0] . '\]" value="1" checked/', $r['body']) === 1, 'rejected entry: name, choice and details are kept');
+check(str_contains($r['body'], 'class="flash flash--error" role="alert"'), 'errors are announced (role=alert)');
+check(preg_match('/id="who' . $items[1] . '">.*?Anna B\./s', $r['body']) === 1, 'who_and_what: names are shown next to the thing');
+check(!str_contains($carl->get($pollPath)['body'], 'value="Carl"'), 'kept input is shown once only');
+
+// Admin: a rejected edit keeps the input, things with entries are not removed silently.
+$editPath = '/index.php?r=admin.poll_edit&id=' . $poll['id'];
+$updatePath = '/index.php?r=admin.poll_update&id=' . $poll['id'];
+$edit = ['title' => 'Summer party', 'description' => 'Bring stuff', 'event_date' => '2026-07-01', 'visibility' => 'who_and_what', 'email_required' => '1'];
+$r = $admin->follow($admin->submit($editPath, $updatePath, [
+    'title' => '', 'description' => 'New text', 'item_id' => [$items[0], $items[1], ''], 'item_label' => ['Cake', 'Salad', 'Juice'],
+] + $edit));
+check(str_contains($r['body'], 'New text') && str_contains($r['body'], 'value="Juice"'), 'rejected edit keeps description and new things');
+$r = $admin->get('/index.php?r=admin.poll_new');
+check(!str_contains($r['body'], 'New text'), 'kept input does not leak into another form');
+$removed = ['item_id' => [$items[0]], 'item_label' => ['Cake']] + $edit;
+$r = $admin->follow($admin->submit($editPath, $updatePath, $removed));
+$count = static fn(): int => (int) $pdo->query('SELECT COUNT(*) FROM items')->fetchColumn();
+check($count() === 2 && str_contains($r['body'], 'Salad (1)') && str_contains($r['body'], 'name="confirm_remove"'), 'removing a thing with entries asks first');
+$admin->submit($editPath, $updatePath, ['item_id' => [$items[0], $items[1]], 'item_label' => ['', '']] + $edit);
+check($count() === 2, 'a request cannot lose all its things');
+$r = $admin->get('/index.php?r=admin.poll_view&id=' . $poll['id']);
+check(str_contains($r['body'], 'Cake: still needed') && str_contains($r['body'], 'Still open: 1'), 'admin view shows what is still missing');
+$admin->submit($editPath, $updatePath, ['item_id' => [$items[1]], 'item_label' => ['Salad']] + $edit);
+check($count() === 1, 'a thing without entries is removed without asking');
+$admin->submit($editPath, $updatePath, ['item_id' => [$items[1], ''], 'item_label' => ['Salad', 'Cake']] + $edit);
+$items[0] = $pdo->query("SELECT id FROM items WHERE label = 'Cake'")->fetchColumn();
+$admin->submit($editPath, $updatePath, ['confirm_remove' => '1', 'item_id' => [$items[0]], 'item_label' => ['Cake']] + $edit);
+check($count() === 1 && (int) $pdo->query('SELECT COUNT(*) FROM contribution_items')->fetchColumn() === 0, 'confirmed removal works');
+
 $r = $anna->follow($anna->submit($pollPath, $submitPath, ['withdraw' => '1']));
 check((int) $pdo->query('SELECT COUNT(*) FROM contributions')->fetchColumn() === 0 && !isset($anna->cookies[$cookieName]), 'participant can withdraw the own entry');
 
@@ -223,7 +259,7 @@ for ($i = 0; $i < 14; $i++) {
     $last = $mallory->submit($pollPath, $submitPath, ['name' => "Bot $i", 'email' => "bot$i@example.org", 'items' => [$items[0] => '1']]);
 }
 $n = (int) $pdo->query('SELECT COUNT(*) FROM contributions')->fetchColumn();
-check($n < 12 && str_contains($mallory->follow($last)['body'], 'Too many entries'), "per-IP submission rate limit ($n stored)");
+check($n < 13 && str_contains($mallory->follow($last)['body'], 'Too many entries'), "per-IP submission rate limit ($n stored)");
 
 /* --------------------------------------------------------------- admin entries */
 $cid = (int) $pdo->query('SELECT id FROM contributions LIMIT 1')->fetchColumn();

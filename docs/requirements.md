@@ -61,9 +61,12 @@ E-Mail-Adressen von Gaesten werden niemals oeffentlich sichtbar.
   E-Mail-Pflicht, dynamische Liste von Sachen (hinzufuegen/umbenennen/entfernen, Reihenfolge
   bleibt erhalten; leere Zeilen werden ignoriert; mindestens eine Sache beim Anlegen).
   Beim Bearbeiten bleiben bestehende Sachen samt Zuordnungen erhalten; entfernte Sachen
-  verschwinden auch aus bestehenden Rueckmeldungen. Fehleingaben bleiben sticky.
+  verschwinden auch aus bestehenden Rueckmeldungen; hat eine entfernte Sache schon Eintraege,
+  wird erst nach ausdruecklicher Bestaetigung (Nennung von Sache und Anzahl) gespeichert. Auch
+  beim Bearbeiten ist mindestens eine Sache noetig. Fehleingaben bleiben beim Anlegen und
+  Bearbeiten vollstaendig erhalten.
 - **FR6** Abfrage-Detailansicht: Share-Link (kopierbar), alle Rueckmeldungen mit Name, E-Mail,
-  gewaehlten Sachen + Details, Zeitpunkt; Zusammenfassung pro Sache.
+  gewaehlten Sachen + Details, Zeitpunkt; pro Sache die Anzahl der Eintraege und welche Sachen noch fehlen.
 - **FR7** Share-Link rotieren: neues Token erzeugen; der alte Link liefert sofort 404.
 - **FR8** Abfrage loeschen (mit Bestaetigung, POST + CSRF); einzelne Rueckmeldung loeschen
   (Betroffenenanfragen); optional automatische Loeschung N Tage nach dem Datum.
@@ -81,7 +84,7 @@ E-Mail-Adressen von Gaesten werden niemals oeffentlich sichtbar.
   als Mehrfachauswahl mit je einem Detail-Feld, Name (Pflicht), E-Mail (Pflicht oder optional
   je Abfrage). Unbekanntes/rotiertes Token -> 404-Seite ohne Informationspreisgabe.
 - **FR13** Validierung: Name nicht leer; mindestens eine Sache; E-Mail gueltig, wenn Pflicht
-  oder angegeben. Fehler als Meldungen, Eingaben bleiben erhalten.
+  oder angegeben. Fehler als Meldungen, alle Eingaben (auch Auswahl und Details) bleiben erhalten.
 - **FR14** Bearbeiten nur mit Berechtigung: jeder neue Eintrag erhaelt ein geheimes
   Bearbeitungs-Token (Cookie + persoenlicher Link auf der Dankeseite, optional per
   Bestaetigungsmail). Nur damit laesst sich der Eintrag aendern oder zurueckziehen. Ein
@@ -91,7 +94,7 @@ E-Mail-Adressen von Gaesten werden niemals oeffentlich sichtbar.
   Laengenlimits (Name 100, E-Mail 254, Detail 200 Zeichen) und Rate-Limit pro IP. Speichern
   atomar.
 - **FR15** "Wer ist dabei"-Bereich gemaess Sichtbarkeit: `who_and_what` = Namen je Sache inkl.
-  Details; `names_only` = nur alphabetische Namensliste; `none` = nichts. E-Mail nie.
+  Details, direkt bei der jeweiligen Sache im Formular; `names_only` = nur alphabetische Namensliste; `none` = nichts. E-Mail nie.
 - **FR16** Dankeseite nach dem Absenden (Name aus Session, einmalig), mit persoenlichem
   Bearbeitungs-Link und Link zurueck.
 - **FR17** Impressum und Datenschutz frei erreichbar (ohne Login/Token).

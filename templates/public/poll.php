@@ -1,11 +1,15 @@
 <?php
-/** @var array $poll; @var array|null $own; @var array $items; @var array $summary; @var array $names */
+/** @var array $poll; @var array|null $own; @var array|null $old; @var array $items; @var array $summary; @var array $names */
 $token = $poll['token'];
 $emailReq = (int) ($poll['email_required'] ?? 1);
 $own = $own ?? null;
-$sel = $own['selections'] ?? [];
-$vName = (string) old('name', $own['name'] ?? '');
-$vEmail = (string) old('email', $own['email'] ?? '');
+// Rejected input (validation error) wins over the stored entry.
+$src = $old ?? $own ?? [];
+$sel = $src['selections'] ?? [];
+$vName = (string) ($src['name'] ?? '');
+$vEmail = (string) ($src['email'] ?? '');
+$showWho = $poll['visibility'] === 'who_and_what';
+$entries = array_column($summary, 'entries', 'id');
 ?>
 <div class="card card--pad-lg">
     <p class="eyebrow"><?= e(t('poll.eyebrow')) ?></p>
@@ -36,11 +40,23 @@ $vEmail = (string) old('email', $own['email'] ?? '');
                 <?php $isSel = array_key_exists($iid, $sel); ?>
                 <li class="bring__item" data-checked="<?= $isSel ? '1' : '0' ?>">
                     <div class="bring__top">
-                        <input type="checkbox" id="item<?= $iid ?>" name="items[<?= $iid ?>]" value="1" <?= $isSel ? 'checked' : '' ?>>
+                        <input type="checkbox" id="item<?= $iid ?>" name="items[<?= $iid ?>]" value="1" <?= $isSel ? 'checked' : '' ?><?= $showWho ? ' aria-describedby="who' . $iid . '"' : '' ?>>
                         <label for="item<?= $iid ?>"><?= e($it['label']) ?></label>
                     </div>
+                    <?php if ($showWho): ?>
+                        <div class="bring__who" id="who<?= $iid ?>">
+                            <?php if (!empty($entries[$iid])): ?>
+                                <span class="bring__who-label"><?= e(t('poll.already_title')) ?>:</span>
+                                <?php foreach ($entries[$iid] as $en): ?>
+                                    <span class="person"><?= e($en['name']) ?><?php if (trim((string) $en['detail']) !== ''): ?> · <?= e($en['detail']) ?><?php endif; ?></span>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <span class="muted"><?= e(t('poll.nobody_yet')) ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="bring__detail" <?= $isSel ? '' : 'hidden' ?>>
-                        <input type="text" name="detail[<?= $iid ?>]" value="<?= e($sel[$iid] ?? '') ?>" maxlength="<?= LIMIT_DETAIL ?>" placeholder="<?= e(t('poll.detail_ph')) ?>" aria-label="<?= e(t('poll.detail')) ?>">
+                        <input type="text" name="detail[<?= $iid ?>]" value="<?= e($sel[$iid] ?? '') ?>" maxlength="<?= LIMIT_DETAIL ?>" placeholder="<?= e(t('poll.detail_ph')) ?>" aria-label="<?= e(t('poll.detail') . ': ' . $it['label']) ?>">
                     </div>
                 </li>
             <?php endforeach; ?>
@@ -73,27 +89,7 @@ $vEmail = (string) old('email', $own['email'] ?? '');
 <?php endif; ?>
 <?php endif; ?>
 
-<?php if ($poll['visibility'] === 'who_and_what' && $items): ?>
-    <div class="card">
-        <h2><?= e(t('poll.already_title')) ?></h2>
-        <ul class="summary">
-            <?php foreach ($summary as $it): ?>
-                <li class="summary__item">
-                    <div class="summary__label"><?= e($it['label']) ?></div>
-                    <?php if (!empty($it['entries'])): ?>
-                        <div class="tag-people">
-                            <?php foreach ($it['entries'] as $en): ?>
-                                <span class="person"><?= e($en['name']) ?><?php if (trim((string) $en['detail']) !== ''): ?> · <?= e($en['detail']) ?><?php endif; ?></span>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php else: ?>
-                        <div class="summary__names muted"><?= e(t('poll.nobody_yet')) ?></div>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-<?php elseif ($poll['visibility'] === 'names_only' && $names): ?>
+<?php if ($poll['visibility'] === 'names_only' && $names): ?>
     <div class="card">
         <h2><?= e(t('poll.already_names', ['n' => count($names)])) ?></h2>
         <div class="tag-people">

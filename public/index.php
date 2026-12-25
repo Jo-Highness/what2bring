@@ -50,6 +50,16 @@ function parse_items_from_post(): array
     return $items;
 }
 
+/** Rejected poll form as kept for re-display. */
+function old_poll_form(array $form, array $items): array
+{
+    return [
+        'title' => $form['title'], 'description' => $form['description'], 'event_date' => $form['event_date'],
+        'visibility' => valid_visibility(post('visibility')), 'email_required' => (int) post('email_required', '1'),
+        'items' => $items, 'confirm_remove' => false,
+    ];
+}
+
 /** Name of the cookie holding a participant's edit token for one poll. */
 function edit_cookie_name(int $pollId): string
 {
@@ -142,7 +152,7 @@ switch ($r) {
     /* ---- admin: create ---- */
     case 'admin.poll_new':
         require_admin();
-        view('admin/poll_form', ['poll' => null, 'items' => []], t('title.new_poll'));
+        view('admin/poll_form', ['poll' => null, 'items' => [], 'old' => take_old('new')], t('title.new_poll'));
         break;
 
     case 'admin.poll_create':
@@ -157,10 +167,7 @@ switch ($r) {
             foreach ($form['problems'] as $p) {
                 flash($p, 'error');
             }
-            set_old([
-                'title' => $form['title'], 'description' => $form['description'], 'event_date' => $form['event_date'],
-                'visibility' => post('visibility'), 'email_required' => post('email_required', '1'), 'item_label' => $labels,
-            ]);
+            set_old('new', old_poll_form($form, parse_items_from_post()));
             redirect_route('admin.poll_new');
         }
         $res = admin_create_poll(
@@ -171,7 +178,6 @@ switch ($r) {
             (int) ($_POST['email_required'] ?? 1) ? 1 : 0,
             $labels
         );
-        clear_old();
         flash(t('msg.poll_created'), 'success');
         redirect_route('admin.poll_view', ['id' => $res['id']]);
 
@@ -237,6 +243,7 @@ switch ($r) {
         view('admin/poll_form', [
             'poll'  => $poll,
             'items' => admin_get_items((int) $poll['id']),
+            'old'   => take_old('edit:' . $poll['id']),
         ], t('title.edit_poll'));
         break;
 
@@ -250,10 +257,23 @@ switch ($r) {
             redirect_route('admin');
         }
         $form = validate_poll_form($_POST);
+        $newItems = parse_items_from_post();
+        if (!array_filter($form['labels'], 'strlen') && !$form['problems']) {
+            $form['problems'][] = t('msg.need_thing');
+        }
         if ($form['problems']) {
             foreach ($form['problems'] as $p) {
                 flash($p, 'error');
             }
+            set_old('edit:' . $id, old_poll_form($form, $newItems));
+            redirect_route('admin.poll_edit', ['id' => $id]);
+        }
+        // Removing a thing also removes what people entered for it: ask first.
+        $lost = admin_removed_items_in_use($id, $newItems);
+        if ($lost && post('confirm_remove') !== '1') {
+            $names = implode(', ', array_map(static fn($i) => $i['label'] . ' (' . $i['used'] . ')', $lost));
+            flash(t('msg.remove_used', ['things' => $names]), 'error');
+            set_old('edit:' . $id, ['confirm_remove' => true] + old_poll_form($form, $newItems));
             redirect_route('admin.poll_edit', ['id' => $id]);
         }
         admin_update_poll(
@@ -263,7 +283,7 @@ switch ($r) {
             $form['event_date'],
             valid_visibility(post('visibility', 'names_only')),
             (int) ($_POST['email_required'] ?? 1) ? 1 : 0,
-            parse_items_from_post()
+            $newItems
         );
         flash(t('msg.saved'), 'success');
         redirect_route('admin.poll_view', ['id' => $id]);
@@ -305,11 +325,12 @@ switch ($r) {
             $rbFile = __DIR__ . '/../templates/mail/reminder_default.txt';
         }
         $defaultBody = (string) file_get_contents($rbFile);
+        $oldMail = take_old('reminder:' . $poll['id']);
         view('admin/reminder', [
             'poll'        => $poll,
             'recipients'  => admin_reminder_recipients((int) $poll['id']),
-            'defaultSubject' => t('rem.default_subject', ['title' => $poll['title']]),
-            'defaultBody' => $defaultBody,
+            'defaultSubject' => $oldMail['subject'] ?? t('rem.default_subject', ['title' => $poll['title']]),
+            'defaultBody' => $oldMail['body'] ?? $defaultBody,
         ], t('title.reminder'));
         break;
 
@@ -326,6 +347,7 @@ switch ($r) {
         $bodyTpl = is_string($_POST['body'] ?? null) ? $_POST['body'] : '';
         if (str_too_long($subjectTpl, LIMIT_SUBJECT) || str_too_long($bodyTpl, LIMIT_MAIL_BODY)) {
             flash(t('msg.too_long', ['field' => t('rem.message'), 'max' => LIMIT_MAIL_BODY]), 'error');
+            set_old('reminder:' . $id, ['subject' => $subjectTpl, 'body' => $bodyTpl]);
             redirect_route('admin.reminder', ['id' => $id]);
         }
         $recipients = admin_reminder_recipients($id);
@@ -355,6 +377,7 @@ switch ($r) {
             flash(t('msg.reminders_sent', ['n' => $sent]), 'success');
         }
         if ($failed > 0) {
+            set_old('reminder:' . $id, ['subject' => $subjectTpl, 'body' => $bodyTpl]);
             flash(t('msg.reminders_failed', ['n' => $failed, 'errors' => implode(' | ', $errors)]), 'error');
         }
         if (!$recipients) {
@@ -380,6 +403,7 @@ switch ($r) {
         view('public/poll', [
             'poll'    => $poll,
             'own'     => $own,
+            'old'     => take_old('poll:' . $poll['id']),
             'items'   => public_get_items((int) $poll['id']),
             'summary' => $poll['visibility'] === 'who_and_what' ? public_summary_by_item((int) $poll['id']) : [],
             'names'   => $poll['visibility'] === 'names_only' ? public_contributor_names((int) $poll['id']) : [],
@@ -398,11 +422,23 @@ switch ($r) {
         $pollId = (int) $poll['id'];
         $editToken = current_edit_token($pollId);
 
+        $itemIds = array_map('intval', array_column(public_get_items($pollId), 'id'));
+        $in = validate_submission($_POST, $poll, $itemIds);
+        // On any rejection everything the person entered is shown again.
+        $keepInput = static function () use ($in, $pollId): void {
+            set_old('poll:' . $pollId, [
+                'name'       => mb_substr($in['name'], 0, LIMIT_NAME),
+                'email'      => mb_substr($in['email'], 0, LIMIT_EMAIL),
+                'selections' => array_map(static fn($d) => mb_substr($d, 0, LIMIT_DETAIL), $in['selections']),
+            ]);
+        };
+
         // Per-IP rate limit for public submissions (persisted, IP stored only as HMAC).
         $limit = (int) cfg('submit_rate_limit', 20);
         $rlKey = client_ip() . '|' . $pollId;
         if ($limit > 0 && rl_count('submit', $rlKey, SUBMIT_WINDOW) >= $limit) {
             flash(t('msg.rate_limited'), 'error');
+            $keepInput();
             redirect(poll_link($token));
         }
         rl_hit('submit', $rlKey);
@@ -410,19 +446,16 @@ switch ($r) {
         if (post('withdraw') === '1') {
             if (public_withdraw($pollId, $editToken)) {
                 clear_edit_cookie($pollId);
-                clear_old();
                 flash(t('msg.withdrawn'), 'success');
             }
             redirect(poll_link($token));
         }
 
-        $itemIds = array_map('intval', array_column(public_get_items($pollId), 'id'));
-        $in = validate_submission($_POST, $poll, $itemIds);
         if ($in['problems']) {
             foreach ($in['problems'] as $p) {
                 flash($p, 'error');
             }
-            set_old(['name' => mb_substr($in['name'], 0, LIMIT_NAME), 'email' => mb_substr($in['email'], 0, LIMIT_EMAIL)]);
+            $keepInput();
             redirect(poll_link($token));
         }
 
@@ -434,7 +467,7 @@ switch ($r) {
         }
         if ($res['status'] === 'email_taken') {
             flash(t('msg.email_taken'), 'error');
-            set_old(['name' => $in['name'], 'email' => $in['email']]);
+            $keepInput();
             redirect(poll_link($token));
         }
 
@@ -448,7 +481,6 @@ switch ($r) {
                 error_log('What2Bring: confirmation mail failed: ' . $e->getMessage());
             }
         }
-        clear_old();
         $_SESSION['thanks'] = ['name' => $in['name'], 'link' => $editLink, 'updated' => $res['status'] === 'updated'];
         redirect(base_url() . '/index.php?' . http_build_query(['r' => 'thanks', 'token' => $token]));
 

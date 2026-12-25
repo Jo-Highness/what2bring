@@ -140,7 +140,7 @@ Teilnehmenden und einem Sichtbarkeits-Abzeichen. Über **＋ Neue Abfrage** legs
 - **Benötigt am** — das Datum, an dem die Sachen gebraucht werden (optional).
 - **E-Mail-Adresse ist erforderlich** — ein Schalter je Abfrage. Ist er **aus**, können Leute *ohne* E-Mail-Adresse
   mitmachen (sie erhalten dann einfach keine Erinnerungen).
-- **Benötigte Sachen** — füge so viele hinzu, wie du möchtest (Kuchen, Salat, Obst …). Die Teilnehmenden wählen daraus aus.
+- **Benötigte Sachen** — wie oft jede Sache schon mitgebracht wird und was noch fehlt.
 - **Sichtbarkeit für Teilnehmende** — was Leute über die Einträge *anderer* sehen. E-Mail-Adressen werden **nie** gezeigt:
   - **Wer & was anzeigen** — Namen + was sie mitbringen (mit Details).
   - **Nur Namen anzeigen** — nur, wer mitmacht.
@@ -152,7 +152,7 @@ Teilnehmenden und einem Sichtbarkeits-Abzeichen. Über **＋ Neue Abfrage** legs
 - **Teilnahme-Link** — die geheime URL zum Verschicken. Sie enthält einen zufälligen Schlüssel; nur wer den Link hat, erreicht die
   Abfrage (Suchmaschinen werden per `noindex` ausgesperrt). **Kopiere** ihn oder **öffne** ihn in einem neuen Tab.
 - **Neuen Link erzeugen** — wechselt den Schlüssel. Der **alte Link funktioniert sofort nicht mehr** (praktisch, falls ein Link durchgesickert ist).
-- **Benötigte Sachen** — ein schneller Überblick über die festgelegten Sachen.
+- **Benötigte Sachen** — wie oft jede Sache schon mitgebracht wird und was noch fehlt.
 - **Wer bringt was mit?** — jede Rückmeldung, **inklusive der E-Mail-Adresse** (nur für dich sichtbar, nie öffentlich).
   Einträge ohne E-Mail zeigen „— (keine E-Mail)".
 - **CSV-Export** — lade alle Rückmeldungen (Name, E-Mail, bringt mit, Aktualisiert) als semikolon-getrennte UTF-8-Datei herunter, die
@@ -184,7 +184,7 @@ Detail pro Sache und tragen ihren Namen ein (und die E-Mail, falls erforderlich)
 |---|---|
 | ![Teilnahmeseite](img/de/08-public-poll.png) | ![Teilnahmeseite auf dem Handy](img/de/09-public-poll-mobile.png) |
 
-Je nach Sichtbarkeit der Abfrage sehen sie außerdem einen Bereich **„Wer ist dabei"** (Namen oder Namen + Sachen). Nach
+Je nach Sichtbarkeit der Abfrage sehen sie außerdem, wer schon dabei ist: bei „Wer & was anzeigen“ direkt bei jeder Sache, bei „Nur Namen anzeigen“ als Liste unter dem Formular. Nach
 dem Absenden erhalten sie eine Bestätigung mit ihrem **persönlichen Bearbeitungs-Link**:
 
 ![Danke](img/de/10-thanks.png)

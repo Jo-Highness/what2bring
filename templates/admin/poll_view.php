@@ -39,9 +39,17 @@ $link = poll_link($poll['token']);
 
 <div class="card">
     <h2><?= e(t('view.things_title', ['n' => count($items)])) ?></h2>
+    <?php $open = count(array_filter($items, static fn($i) => (int) $i['used'] === 0)); ?>
+    <?php if ($items): ?>
+        <p class="hint"><?= e($open > 0 ? t('view.things_open', ['n' => $open]) : t('view.things_all_taken')) ?></p>
+    <?php endif; ?>
     <div class="tag-people" style="margin-top:10px;">
         <?php foreach ($items as $it): ?>
-            <span class="person"><?= e($it['label']) ?></span>
+            <?php if ((int) $it['used'] > 0): ?>
+                <span class="person"><?= e($it['label']) ?> <strong aria-hidden="true">×<?= (int) $it['used'] ?></strong><span class="sr-only">: <?= e(t('view.thing_count', ['n' => (int) $it['used']])) ?></span></span>
+            <?php else: ?>
+                <span class="person person--open"><?= e($it['label']) ?>: <?= e(t('view.thing_open')) ?></span>
+            <?php endif; ?>
         <?php endforeach; ?>
         <?php if (!$items): ?><span class="muted"><?= e(t('view.no_things')) ?></span><?php endif; ?>
     </div>

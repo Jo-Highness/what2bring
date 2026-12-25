@@ -141,7 +141,7 @@ participants and a visibility badge. Use **＋ New request** to create one.
 - **Needed by** — the date the things are needed (optional).
 - **Email address is required** — a per‑request switch. When **off**, people can join *without* an email address
   (they simply won’t receive reminders).
-- **Needed items** — add as many as you like (Cake, Salad, Fruit …). Participants pick from these.
+- **Needed items** — how often each thing is already being brought, and what is still missing.
 - **Visibility for participants** — what people see about *others’* entries. Email addresses are **never** shown:
   - **Show who & what** — names + what they bring (with details).
   - **Show names only** — just who is participating.
@@ -153,7 +153,7 @@ participants and a visibility badge. Use **＋ New request** to create one.
 - **Participation link** — the secret URL to send out. It contains a random key; only people who have the link can
   reach the request (search engines are kept out via `noindex`). **Copy** it, or **View** it in a new tab.
 - **Generate new link** — rotates the key. The **old link stops working** immediately (useful if a link leaked).
-- **Needed items** — a quick overview of the defined items.
+- **Needed items** — how often each thing is already being brought, and what is still missing.
 - **Who brings what** — every response, **including the email address** (visible to you only, never publicly).
   Entries made without an email show “— (no email)”.
 - **CSV export** — download all responses (Name, Email, Brings, Updated) as a semicolon‑separated, UTF‑8 file that
@@ -185,7 +185,7 @@ per item, and enter their name (and email, if required).
 |---|---|
 | ![Participant page](img/08-public-poll.png) | ![Participant page on mobile](img/09-public-poll-mobile.png) |
 
-Depending on the request’s visibility they also see a **“Who’s in”** section (names, or names + items). After
+Depending on the request’s visibility they also see who is already in: with “Show who & what” directly at each thing, with “Show names only” as a list below the form. After
 submitting they get a confirmation with their **personal edit link**:
 
 ![Thank you](img/10-thanks.png)

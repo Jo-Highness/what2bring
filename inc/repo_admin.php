@@ -26,9 +26,30 @@ function admin_get_poll(int $id): ?array
 
 function admin_get_items(int $pollId): array
 {
-    $st = db()->prepare('SELECT * FROM items WHERE poll_id = ? ORDER BY sort_order, id');
+    $st = db()->prepare(
+        'SELECT i.*, (SELECT COUNT(*) FROM contribution_items ci WHERE ci.item_id = i.id) AS used
+         FROM items i WHERE i.poll_id = ? ORDER BY i.sort_order, i.id'
+    );
     $st->execute([$pollId]);
     return $st->fetchAll();
+}
+
+/**
+ * Existing things that $items (as passed to admin_update_poll) would remove although
+ * participants have already chosen them. Rows: items.* plus 'used' (number of entries).
+ */
+function admin_removed_items_in_use(int $pollId, array $items): array
+{
+    $kept = [];
+    foreach ($items as $it) {
+        if (trim((string) ($it['label'] ?? '')) !== '') {
+            $kept[(int) ($it['id'] ?? 0)] = true;
+        }
+    }
+    return array_values(array_filter(
+        admin_get_items($pollId),
+        static fn($i) => (int) $i['used'] > 0 && !isset($kept[(int) $i['id']])
+    ));
 }
 
 /** @param string[] $labels  create a poll with its items; returns ['id','token']. */

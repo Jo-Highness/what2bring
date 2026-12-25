@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Participant page: with visibility "who & what", each thing shows directly who is already bringing it
+  (before, the list was below the form and easy to miss).
+- Admin view: shows per thing how often it is being brought and which things are still missing.
+
+### Fixed
+- Admin pages on phones: the page was wider than the screen and the entries were cut off; entries are
+  now shown one below the other and the menu fits. Dark mode also applies to checkboxes and date pickers.
+- After an error (e.g. "please choose at least one thing" or "address already registered") the chosen
+  things and details were lost; now everything is kept.
+- Editing a request: an error discarded **all** changes. They are kept now.
+- Editing a request: removing a thing that people had already chosen silently deleted their entries for it.
+  Saving now asks for confirmation. A request can no longer be saved without any thing.
+- A failed or too long reminder mail keeps its subject and text.
+- Rejected input no longer shows up in other forms later.
+- Browsers load changed CSS/JS immediately after an update.
+- Accessibility: messages are announced by screen readers, visible keyboard focus, sufficient contrast on
+  buttons (dark mode in particular) and hints, detail fields named after their thing.
+
 ### Changed
 - Docker image now based on `php:8.5-apache` (was 8.3); CI also tests PHP 8.5.
 - CI: `actions/checkout` v7, `hadolint/hadolint-action` v3.5.0; Dockerfile adjusted to the

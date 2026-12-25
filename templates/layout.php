@@ -7,16 +7,17 @@
     <meta name="robots" content="noindex, nofollow">
     <title><?= e($title) ?> · What2Bring</title>
     <link rel="icon" href="data:image/svg+xml,<?= rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🧺</text></svg>') ?>">
-    <link rel="stylesheet" href="<?= e(base_url()) ?>/assets/style.css?v=<?= e(W2B_VERSION) ?>">
-    <script src="<?= e(base_url()) ?>/assets/app.js?v=<?= e(W2B_VERSION) ?>" defer></script>
+    <link rel="stylesheet" href="<?= e(asset_url('style.css')) ?>">
+    <script src="<?= e(asset_url('app.js')) ?>" defer></script>
 </head>
 <body class="<?= ($public ?? false) ? 'is-public' : 'is-admin' ?>">
 <header class="topbar">
     <div class="wrap topbar__inner">
-        <a class="brand" href="<?= e(($public ?? false) ? '#' : url('admin')) ?>">
+        <?php $brandTag = ($public ?? false) ? 'span' : 'a'; ?>
+        <<?= $brandTag ?> class="brand"<?= $brandTag === 'a' ? ' href="' . e(url('admin')) . '"' : '' ?>>
             <span class="brand__mark" aria-hidden="true">🧺</span>
             <span class="brand__name">What2Bring</span>
-        </a>
+        </<?= $brandTag ?>>
         <?php if (!($public ?? false) && is_admin()): ?>
             <nav class="topnav">
                 <a href="<?= e(url('admin')) ?>"><?= e(t('nav.overview')) ?></a>
@@ -33,7 +34,7 @@
 
 <main class="wrap main">
     <?php foreach (($flashes ?? []) as $f): ?>
-        <div class="flash flash--<?= e($f['type']) ?>"><?= e($f['msg']) ?></div>
+        <div class="flash flash--<?= e($f['type']) ?>" role="<?= $f['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($f['msg']) ?></div>
     <?php endforeach; ?>
     <?= $content ?>
 </main>
