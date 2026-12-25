@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-25
+
+> **Docker, installed before 1.6.0:** the old database is in `./data`. If the new container finds it there but has no
+> database of its own yet, it stops with a hint instead of starting empty. Nothing is changed or deleted. Before
+> updating, follow "Moving an old Docker installation" in `docs/HANDBOOK.md` (German: `docs/HANDBUCH.md`); its first
+> commands must run **before** `git pull`. Installations that already use `/data` need no action.
+
 ### Added
 - Participant page: with visibility "who & what", each thing shows directly who is already bringing it
   (before, the list was below the form and easy to miss).
@@ -87,5 +94,6 @@ First release with a changelog; follows v1.5.0 (tags v1.0.0–v1.5.0 predate thi
 - Hard-coded German 404 page title.
 - Backup documentation ignored SQLite WAL files.
 
-[Unreleased]: https://github.com/Jo-Highness/what2bring/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Jo-Highness/what2bring/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/Jo-Highness/what2bring/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Jo-Highness/what2bring/compare/v1.5.0...v1.6.0

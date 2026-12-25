@@ -242,7 +242,7 @@ return [
     'install.proxies'    => 'Vertrauenswürdige Reverse-Proxys (optional)',
     'install.proxies_hint' => 'IP-Adressen oder Netze (CIDR), kommagetrennt, z. B. 172.16.0.0/12. Nur von diesen werden X-Forwarded-For/-Proto übernommen. Leer lassen, wenn kein Proxy davor sitzt.',
     'install.err_proxy'  => 'Ungültige Proxy-Angabe: {value}',
-    // Unreleased
+    // 1.7.0
     'msg.remove_used' => 'Diese Sachen haben schon Einträge: {things}. Wenn du sie entfernst, gehen diese Angaben verloren. Zum Entfernen unten bestätigen und noch einmal speichern — zum Behalten auf „Abbrechen“ gehen.',
     'form.confirm_remove' => 'Ja, die Sachen samt den Einträgen dazu entfernen',
     'view.things_open' => 'Noch offen: {n}. Die Zahl zeigt, wie oft eine Sache schon mitgebracht wird.',

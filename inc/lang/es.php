@@ -242,7 +242,7 @@ return [
     'install.proxies'    => 'Proxies inversos de confianza (opcional)',
     'install.proxies_hint' => 'Direcciones IP o redes (CIDR) separadas por comas, p. ej. 172.16.0.0/12. Solo de ellos se aceptan X-Forwarded-For/-Proto. Déjalo vacío si no hay ningún proxy delante.',
     'install.err_proxy'  => 'Entrada de proxy no válida: {value}',
-    // Unreleased
+    // 1.7.0
     'msg.remove_used' => 'Estas cosas ya tienen entradas: {things}. Si las quitas, se pierden esos datos. Para quitarlas, confírmalo abajo y guarda de nuevo; para conservarlas, elige «Cancelar».',
     'form.confirm_remove' => 'Sí, quitar estas cosas junto con sus entradas',
     'view.things_open' => 'Aún faltan: {n}. El número indica cuántas veces se trae ya cada cosa.',
