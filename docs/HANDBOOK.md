@@ -141,7 +141,8 @@ participants and a visibility badge. Use **＋ New request** to create one.
 - **Needed by** — the date the things are needed (optional).
 - **Email address is required** — a per‑request switch. When **off**, people can join *without* an email address
   (they simply won’t receive reminders).
-- **Needed items** — how often each thing is already being brought, and what is still missing.
+- **Needed items** — add as many as you like (Cake, Salad, Fruit …). Participants pick from these.
+  Removing a thing that people already chose asks first and names it.
 - **Visibility for participants** — what people see about *others’* entries. Email addresses are **never** shown:
   - **Show who & what** — names + what they bring (with details).
   - **Show names only** — just who is participating.
@@ -337,13 +338,48 @@ docker compose up -d --build
 - **Admins are logged out once** (the session cookie was renamed). Participants’ existing entries stay; they can be
   edited by participants only after a new sign-up, because older entries have no edit token — the admin can delete
   and the participant re-enter them.
-- **Docker users of the old test setup** (`./config.php` and `./data` bind mounts, container port 80):
-  1. `docker compose down`, then move your config into the data directory: `mv config.php data/config.php`.
-  2. Use the new `docker-compose.yml` with the bind mount `./data:/data` instead of the named volume, and run
-     `sudo chown -R 33:33 ./data`. The `db_file` path from the old config is overridden by `W2B_DB_FILE=/data/what2bring.sqlite`
-     inside the image, so the existing database is used.
-  3. `docker compose up -d --build`. The host port stays 8470.
+- **Docker users of the old setup** (`./config.php` and `./data` bind mounts, container port 80): follow
+  [Moving an old Docker installation](#moving-an-old-docker-installation).
 - The dry-run mail log now masks recipient addresses (`mail_log`); set `'mail_log' => 'full'` for the old behaviour.
+
+### Moving an old Docker installation
+Before 1.6.0 the database was in `./data` and the settings in `./config.php` next to the compose file. Newer versions keep
+both in `/data`, by default in a named volume. If the container finds an old database in `./data` that is not in use, it
+stops with a hint instead of starting empty with the setup wizard. Your data is not touched.
+
+Run this in the installation folder. The first commands must run **before** `git pull`: the service was renamed from
+`web` to `what2bring`, and `down` only knows the services in the current file.
+
+```bash
+docker tag what2bring:local what2bring:before-upgrade
+docker compose down
+sudo cp -a data ../what2bring-data-backup
+sudo cp -a config.php ../what2bring-config-backup.php
+
+sudo chown -R "$(id -u)" data   # git must be able to write here; handed back below
+git pull
+
+cat > docker-compose.override.yml <<'EOF'
+services:
+  what2bring:
+    volumes:
+      - ./data:/data
+EOF
+sudo install -o 33 -g 33 -m 600 config.php data/config.php
+sudo chown -R 33:33 data
+docker compose up -d --build --remove-orphans
+```
+
+The override file keeps your data in `./data` and stays out of git, so later updates are a plain `git pull`. An old `db_file`
+path in `config.php` does not matter, the image sets it to `/data/what2bring.sqlite`.
+
+**Check:** log in with your usual password; your requests are listed. If the setup wizard appears, do **not** fill it in:
+`data/config.php` is missing, and the wizard would create a new `app_pepper`. Afterwards delete the old `config.php` in the
+installation folder (`data/config.php` is the one in use now) and, once everything works, the two backups.
+
+**Going back:** `docker compose down`, check out the previous version (`git checkout <old commit>`), restore `data` and
+`config.php` from the backups, remove `docker-compose.override.yml`, then
+`docker tag what2bring:before-upgrade what2bring:local` and `docker compose up -d --no-build`.
 
 ## 16. Backup & restore
 All data is in the SQLite database (default `data/what2bring.sqlite`). It runs in **WAL mode**: recent changes may
@@ -372,6 +408,7 @@ docker compose start
 | Symptom | Likely cause / fix |
 |---|---|
 | Browser shows the **setup wizard** unexpectedly | No configuration found: `config.php` missing / not one level above `public/`, or `W2B_CONFIG` points elsewhere. |
+| Container exits with **“found the database of an older installation in ./data”** | See [Moving an old Docker installation](#moving-an-old-docker-installation). |
 | Wizard says **setup token is wrong** | Use the token from the log or `data/.setup_token` (Docker: `docker compose exec what2bring cat /data/.setup_token`). `W2B_SETUP_TOKEN` takes precedence over the file. |
 | Wizard: **no setup token could be created** / **config.php could not be written** | The data directory or the config location is not writable for the web server user (Docker: UID 33 → `chown -R 33:33 ./data`). |
 | Container exits with **“data directory … is not writable”** | Bind mount owned by root — `sudo chown -R 33:33 ./data`, or use the named volume. |

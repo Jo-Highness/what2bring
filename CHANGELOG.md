@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   things and details were lost; now everything is kept.
 - Editing a request: an error discarded **all** changes. They are kept now.
 - Editing a request: removing a thing that people had already chosen silently deleted their entries for it.
-  Saving now asks for confirmation. A request can no longer be saved without any thing.
+  Saving now asks for confirmation; it covers only the things that were named. A request can no longer be saved without any thing.
 - A failed or too long reminder mail keeps its subject and text.
 - Rejected input no longer shows up in other forms later.
 - Browsers load changed CSS/JS immediately after an update.
@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buttons (dark mode in particular) and hints, detail fields named after their thing.
 
 ### Changed
+- Docker: if `./data` still holds the database of an installation from before 1.6.0, the container stops with
+  instructions instead of starting empty with the setup wizard. New guide "Moving an old Docker installation".
 - Docker image now based on `php:8.5-apache` (was 8.3); CI also tests PHP 8.5.
 - CI: `actions/checkout` v7, `hadolint/hadolint-action` v3.5.0; Dockerfile adjusted to the
   newer hadolint (numeric `USER 33:33`, HEALTHCHECK in JSON notation).

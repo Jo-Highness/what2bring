@@ -33,6 +33,30 @@ MSG
 fi
 rm -f "$probe"
 
+# Installations before 1.6.0 kept data/ and config.php inside the app directory. Never start
+# with an empty database (and the installer) while the old one is still lying there unused.
+OLD_DIR="${W2B_OLD_DATA_DIR:-/var/www/html/data}"
+DB_FILE="${W2B_DB_FILE:-$DATA_DIR/what2bring.sqlite}"
+if [ "$OLD_DIR" != "$DATA_DIR" ] && [ -e "$OLD_DIR/what2bring.sqlite" ] && [ ! -e "$DB_FILE" ]; then
+    cat >&2 <<MSG
+========================================================================
+  What2Bring: found the database of an older installation in ./data,
+  but this container uses $DATA_DIR, which has no database yet.
+  Nothing was changed. The container does not start empty on purpose.
+
+  Keep your data:  docs/HANDBOOK.md, "Moving an old Docker installation"
+                   docs/HANDBUCH.md, "Alte Docker-Installation umziehen"
+  Start fresh:     move ./data/what2bring.sqlite* to another folder.
+========================================================================
+MSG
+    exit 1
+fi
+if [ -e "$DB_FILE" ] && [ ! -e "${W2B_CONFIG:-$DATA_DIR/config.php}" ] \
+    && [ -z "${W2B_ADMIN_PASSWORD_HASH:-}${W2B_ADMIN_PASSWORD_HASH_FILE:-}" ]; then
+    echo "What2Bring: there is a database but no config.php in $DATA_DIR. Moved an old installation?" >&2
+    echo "Copy the old config.php there too - do not run the installer (it creates a new app_pepper)." >&2
+fi
+
 php /var/www/html/bin/setup-token.php | grep -v 'already configured' || true
 
 exec "$@"

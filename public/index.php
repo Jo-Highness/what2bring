@@ -270,10 +270,12 @@ switch ($r) {
         }
         // Removing a thing also removes what people entered for it: ask first.
         $lost = admin_removed_items_in_use($id, $newItems);
-        if ($lost && post('confirm_remove') !== '1') {
+        // The confirmation covers exactly the things (and entries) that were named, not later removals.
+        $lostKeys = array_map(static fn($i) => $i['id'] . '-' . $i['used'], $lost);
+        if (array_diff($lostKeys, explode(',', post('confirm_remove')))) {
             $names = implode(', ', array_map(static fn($i) => $i['label'] . ' (' . $i['used'] . ')', $lost));
             flash(t('msg.remove_used', ['things' => $names]), 'error');
-            set_old('edit:' . $id, ['confirm_remove' => true] + old_poll_form($form, $newItems));
+            set_old('edit:' . $id, ['confirm_remove' => implode(',', $lostKeys)] + old_poll_form($form, $newItems));
             redirect_route('admin.poll_edit', ['id' => $id]);
         }
         admin_update_poll(

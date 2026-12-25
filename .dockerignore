@@ -11,9 +11,11 @@ data/*.sqlite
 data/*.sqlite-*
 data/mail.log
 data/.setup_token
+data/config.php
 data/backups
 *.log
 *.md
 !README.md
 Dockerfile
 docker-compose.yml
+docker-compose.override.yml

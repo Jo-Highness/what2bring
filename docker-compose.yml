@@ -36,7 +36,10 @@ services:
       # SQLite DB, config.php (written by the installer), mail log.
       - w2b-data:/data
       # Bind mount instead? Then run once:  sudo chown -R 33:33 ./data
-      # - ./data:/data
+      # - ./data:/data   (see docs/HANDBOOK.md, "Moving an old Docker installation")
+      # Read-only look at the project's data folder: installations before 1.6.0 kept their database there.
+      # If one is found but not in use, the container stops with instructions instead of starting empty.
+      - ./data:/var/www/html/data:ro
     # Hardening
     read_only: true
     tmpfs:

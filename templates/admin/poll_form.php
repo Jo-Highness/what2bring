@@ -88,7 +88,7 @@ $visKeys = ['who_and_what', 'names_only', 'none'];
     <?php if (!empty($old['confirm_remove'])): ?>
         <div class="card">
             <label class="check">
-                <input type="checkbox" name="confirm_remove" value="1">
+                <input type="checkbox" name="confirm_remove" value="<?= e((string) $old['confirm_remove']) ?>">
                 <span><?= e(t('form.confirm_remove')) ?></span>
             </label>
         </div>

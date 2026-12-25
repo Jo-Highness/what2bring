@@ -1,7 +1,9 @@
 /config.php
+/docker-compose.override.yml
 /data/*.sqlite
 /data/*.sqlite-*
 /data/.setup_token
+/data/config.php
 /data/backups/
 /data/mail.log*
 *.log

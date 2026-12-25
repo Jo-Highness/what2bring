@@ -249,7 +249,19 @@ $admin->submit($editPath, $updatePath, ['item_id' => [$items[1]], 'item_label' =
 check($count() === 1, 'a thing without entries is removed without asking');
 $admin->submit($editPath, $updatePath, ['item_id' => [$items[1], ''], 'item_label' => ['Salad', 'Cake']] + $edit);
 $items[0] = $pdo->query("SELECT id FROM items WHERE label = 'Cake'")->fetchColumn();
-$admin->submit($editPath, $updatePath, ['confirm_remove' => '1', 'item_id' => [$items[0]], 'item_label' => ['Cake']] + $edit);
+$confirm = static fn(string $html): string => preg_match('/name="confirm_remove" value="([^"]*)"/', $html, $m) ? $m[1] : '';
+$onlyCake = ['item_id' => [$items[0]], 'item_label' => ['Cake']] + $edit;
+$r = $admin->follow($admin->submit($editPath, $updatePath, ['confirm_remove' => '1'] + $onlyCake));
+$confirmed = $confirm($r['body']);
+check($count() === 2 && $confirmed !== '', 'a blanket confirmation is not enough');
+// While confirming, a second used thing is removed as well: it was never named, so ask again.
+$pdo->exec("INSERT INTO items (poll_id, label) VALUES ({$poll['id']}, 'Bread')");
+$bread = (int) $pdo->lastInsertId();
+$contribution = (int) $pdo->query('SELECT id FROM contributions LIMIT 1')->fetchColumn();
+$pdo->exec("INSERT INTO contribution_items (contribution_id, item_id) VALUES ($contribution, $bread)");
+$r = $admin->follow($admin->submit($editPath, $updatePath, ['confirm_remove' => $confirmed] + $onlyCake));
+check($count() === 3 && str_contains($r['body'], 'Salad (1)') && str_contains($r['body'], 'Bread (1)'), 'removing a further used thing asks again and names both');
+$admin->submit($editPath, $updatePath, ['confirm_remove' => $confirm($r['body'])] + $onlyCake);
 check($count() === 1 && (int) $pdo->query('SELECT COUNT(*) FROM contribution_items')->fetchColumn() === 0, 'confirmed removal works');
 
 $r = $anna->follow($anna->submit($pollPath, $submitPath, ['withdraw' => '1']));
